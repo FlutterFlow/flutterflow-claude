@@ -28,6 +28,8 @@ The SessionStart hook is a POSIX shell script run with `bash`, so **macOS and Li
 are supported out of the box**. On Windows it needs a `bash` on PATH (Git Bash or
 WSL); without one the hook no-ops and you'd install/drive the CLI manually — the
 CLI itself supports Windows end-to-end, only this plugin's hook needs `bash`.
+Storing the API key from your clipboard works on macOS, Linux (Wayland or X11),
+WSL, and Windows in Git Bash (also MSYS2 and Cygwin).
 
 ## Install
 
@@ -111,7 +113,11 @@ chat — and the hook writes the same file on the next session start.
 > <https://app.flutterflow.io/account> and tell Claude *"I copied my FlutterFlow API
 > key"* — a bundled script ([`store-key-from-clipboard.sh`](plugins/flutterflow/scripts/store-key-from-clipboard.sh))
 > reads the clipboard once, validates it, writes `~/.config/flutterflow/claude-env.sh`
-> (0600), and clears the clipboard, so the key never enters the chat. Over
+> (0600), and clears the clipboard, so the key never enters the chat. On Windows
+> in Git Bash, MSYS2 or Cygwin it reads the clipboard through the shell's own
+> `/dev/clipboard`, so no other program sees the key. Git Bash doesn't apply the
+> 0600 mode; the file gets your user folder's Windows permissions instead (by
+> default only you, SYSTEM and administrators). Over
 > SSH/headless, the skill gives a terminal one-liner instead, or let
 > `flutterflow ai init` prompt for the key. The hook only auto-removes `claude-env.sh`
 > files it wrote itself (stamped with a `# managed-by:` first line) — user-provided
