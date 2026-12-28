@@ -137,6 +137,27 @@ else
       && pass "$U: clipboard cleared with empty input" || fail "$U: clipboard not cleared"
   done
 
+  # A clear that fails (clip.exe exits 1, or there is no clip.exe): the key is
+  # stored, but the status says the clipboard still holds it.
+  mkdir -p "$G/binfail" "$G/binnone"
+  cp "$G/bin/uname" "$G/binfail/uname"; cp "$G/bin/uname" "$G/binnone/uname"
+  printf '#!/bin/sh\nexit 1\n' > "$G/binfail/clip.exe"
+  chmod +x "$G/binfail/uname" "$G/binfail/clip.exe" "$G/binnone/uname"
+  for B in binfail binnone; do
+    H="$WORK/G$B"; mkdir -p "$H"
+    printf '%s\n' "$KEY" > "$DEV"
+    env -u SSH_CONNECTION -u SSH_TTY -u FF_CLIPBOARD_FILE HOME="$H" PATH="$G/$B:/usr/bin:/bin" \
+      FAKE_UNAME=MINGW64_NT-10.0-26100 bash "$G/store.sh" >"$G/$B.out" 2>&1; RC=$?
+    EF="$H/.config/flutterflow/claude-env.sh"
+    GOT=$(env -i bash -c ". '$EF' 2>/dev/null; printf '%s' \"\${FF_API_KEY:-}\"")
+    { [ "$RC" -eq 0 ] && [ "$GOT" = "$KEY" ]; } && pass "$B: key still stored when the clear fails" \
+      || fail "$B: exit $RC, key not stored"
+    grep -qx 'key: STORED (clipboard NOT cleared, copy something else now)' "$G/$B.out" \
+      && ! grep -q 'clipboard cleared)' "$G/$B.out" \
+      && pass "$B: says the clipboard was NOT cleared" || fail "$B: claims the clipboard was cleared"
+    grep -q "$KEY" "$G/$B.out" && fail "$B: KEY LEAKED into script output" || pass "$B: key absent from output"
+  done
+
   H="$WORK/Ginv"; mkdir -p "$H"; rm -f "$G/clip.log"
   printf '%s\n' "$SECRET" > "$DEV"
   rung "$H" MINGW64_NT-10.0-26100 "$G/inv.out" && fail "device mode accepted non-key content" \

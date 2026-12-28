@@ -11,6 +11,7 @@
 #
 # Output is exactly one status line (plus a fixed caveat on success):
 #   key: STORED (clipboard cleared)
+#   key: STORED (clipboard NOT cleared, copy something else now)
 #   key: INVALID — <content-free class>
 #   clipboard: UNAVAILABLE — <fixed reason>
 #
@@ -22,6 +23,7 @@ umask 077
 set -o pipefail
 
 ok()           { printf 'key: STORED (clipboard cleared)\n'; printf 'note: clipboard-history managers (Raycast, Alfred, Win+V, Universal Clipboard) may still retain a copy — purge that entry if you use one.\n'; }
+ok_not_cleared() { printf 'key: STORED (clipboard NOT cleared, copy something else now)\n'; printf 'note: clipboard-history managers (Raycast, Alfred, Win+V, Universal Clipboard) may still retain a copy — purge that entry if you use one.\n'; }
 fail_invalid() { printf 'key: INVALID — %s\n' "$1" >&2; exit 1; }
 fail_unavail() { printf 'clipboard: UNAVAILABLE — %s\n' "$1" >&2; exit 1; }
 
@@ -86,7 +88,9 @@ clear_clipboard() {
     wsl)      printf '' | clip.exe 2>/dev/null ;;
     devclip)  # Needs a pipe: given NUL, clip.exe leaves the clipboard and prints
               # usage. Writing nothing to /dev/clipboard doesn't clear it either.
-              printf '' | clip.exe >/dev/null 2>&1 ;;
+              # Only this mode reports a failed clear: the key is stored either
+              # way, but the user is told it is still on the clipboard.
+              printf '' | clip.exe >/dev/null 2>&1 || return 1 ;;
   esac
   return 0
 }
@@ -140,6 +144,5 @@ fi
 chmod 600 "$TMP.env" 2>/dev/null
 mv -f "$TMP.env" "$ENV_FILE" || fail_unavail "cannot write $ENV_FILE"
 
-clear_clipboard
-ok
+if clear_clipboard; then ok; else ok_not_cleared; fi
 exit 0
