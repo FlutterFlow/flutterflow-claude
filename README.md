@@ -117,7 +117,10 @@ chat — and the hook writes the same file on the next session start.
 > in Git Bash, MSYS2 or Cygwin it reads the clipboard through the shell's own
 > `/dev/clipboard`, so no other program sees the key. Git Bash doesn't apply the
 > 0600 mode; the file gets your user folder's Windows permissions instead (by
-> default only you, SYSTEM and administrators). Over
+> default only you, SYSTEM and administrators). MSYS2 doesn't apply it either,
+> and its home folder is inside the MSYS2 install folder, so the file gets that
+> folder's permissions: check them, and restrict them to your user if others
+> can read it. Over
 > SSH/headless, the skill gives a terminal one-liner instead, or let
 > `flutterflow ai init` prompt for the key. The hook only auto-removes `claude-env.sh`
 > files it wrote itself (stamped with a `# managed-by:` first line) — user-provided
