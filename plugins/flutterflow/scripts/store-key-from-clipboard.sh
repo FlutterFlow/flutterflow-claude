@@ -32,6 +32,8 @@ fail_unavail() { printf 'clipboard: UNAVAILABLE — %s\n' "$1" >&2; exit 1; }
 # PATH shadowing); explicit CLIPBOARD selection on X11 (PRIMARY holds the last
 # selection, not the copy); timeouts because xclip/xsel hang without a server.
 MODE=""
+# Windows clipboard device of Git Bash/MSYS2/Cygwin; fixed, never from the env.
+CLIPDEV="/dev/clipboard"
 if [ -n "${FF_CLIPBOARD_FILE:-}" ]; then
   { [ -f "$FF_CLIPBOARD_FILE" ] && [ ! -L "$FF_CLIPBOARD_FILE" ] && [ -O "$FF_CLIPBOARD_FILE" ]; } \
     || fail_unavail "test override is not a user-owned regular file"
@@ -51,6 +53,11 @@ else
       elif grep -qi microsoft /proc/version 2>/dev/null && command -v powershell.exe >/dev/null 2>&1; then MODE="wsl"
       fi
       ;;
+    MINGW*|MSYS*|CYGWIN*|*_NT-*)
+      # Git Bash, MSYS2 and Cygwin on Windows: the runtime's /dev/clipboard is
+      # the Windows clipboard as a file, so reading it needs no Windows program.
+      [ -e "$CLIPDEV" ] && MODE="devclip"
+      ;;
   esac
 fi
 [ -n "$MODE" ] || fail_unavail "no local clipboard tool found — run the terminal one-liner instead"
@@ -63,6 +70,7 @@ read_clipboard() {
     xclip)    timeout 5 xclip -selection clipboard -o ;;
     xsel)     timeout 5 xsel --clipboard --output ;;
     wsl)      powershell.exe -NoProfile -Command Get-Clipboard ;;
+    devclip)  cat "$CLIPDEV" ;;
   esac
 }
 
@@ -76,6 +84,9 @@ clear_clipboard() {
     xsel)     timeout 5 xsel --clipboard --clear 2>/dev/null
               timeout 5 xsel --primary   --clear 2>/dev/null ;;
     wsl)      printf '' | clip.exe 2>/dev/null ;;
+    devclip)  # Needs a pipe: given NUL, clip.exe leaves the clipboard and prints
+              # usage. Writing nothing to /dev/clipboard doesn't clear it either.
+              printf '' | clip.exe >/dev/null 2>&1 ;;
   esac
   return 0
 }

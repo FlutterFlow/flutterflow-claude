@@ -89,6 +89,79 @@ grep -nE '\$\((pbpaste|wl-paste|xclip|xsel|powershell)' "$SCRIPT" >/dev/null \
 grep -nE '\$\(\s*(cat|head|tail|awk|sed)\b[^)]*TMP|\$\(<' "$SCRIPT" >/dev/null \
   && fail "key file read via command substitution (enters argv/variables)" \
   || pass "key file never read into a variable or argv"
+grep -nE '\$\([^)]*(CLIPDEV|/dev/clipboard)' "$SCRIPT" >/dev/null \
+  && fail "clipboard device read via command substitution" \
+  || pass "clipboard device never read into a variable"
+
+echo
+echo "== G: Git Bash / MSYS2 / Cygwin -> clipboard device mode (stubbed) =="
+# A copy of the script whose device path points at a plain file, plus a stub
+# uname and clip.exe first on PATH: no real clipboard is read or cleared.
+G="$WORK/G"; mkdir -p "$G/bin"
+DEV="$G/clipboard"
+sed "s|^CLIPDEV=\"/dev/clipboard\"|CLIPDEV=\"$DEV\"|" "$SCRIPT" > "$G/store.sh"
+printf '#!/bin/sh\nprintf "%%s\\n" "$FAKE_UNAME"\n' > "$G/bin/uname"
+# Like the real clip.exe: only piped input sets the clipboard; NUL gets usage.
+cat > "$G/bin/clip.exe" <<'STUB'
+#!/bin/sh
+if [ -p /dev/stdin ]; then cat > "$CLIP_IN"; echo called >> "$CLIP_LOG"
+else echo 'INFO: Type "CLIP /?" for usage.'; fi
+STUB
+chmod +x "$G/bin/uname" "$G/bin/clip.exe"
+# rung <HOME> <uname -s> <outfile>
+rung() {
+  env -u SSH_CONNECTION -u SSH_TTY -u FF_CLIPBOARD_FILE HOME="$1" PATH="$G/bin:$PATH" \
+    FAKE_UNAME="$2" CLIP_IN="$G/clip.in" CLIP_LOG="$G/clip.log" bash "$G/store.sh" >"$3" 2>&1
+}
+if ! grep -q "^CLIPDEV=\"$DEV\"\$" "$G/store.sh"; then
+  fail "could not point the script copy at a fake clipboard device (CLIPDEV line changed?)"
+else
+  n=0
+  for U in MINGW64_NT-10.0-26100 MINGW64_NT-10.0-26300-ARM64 MINGW32_NT-10.0-26100 \
+           MSYS_NT-10.0-26100 CYGWIN_NT-10.0-26100 UCRT64_NT-10.0-26100; do
+    n=$((n + 1)); H="$WORK/G$n"; mkdir -p "$H"; rm -f "$G/clip.in" "$G/clip.log"
+    printf '%s\r\n' "$KEY" > "$DEV"
+    rung "$H" "$U" "$G/$n.out"; RC=$?
+    EF="$H/.config/flutterflow/claude-env.sh"
+    GOT=$(env -i bash -c ". '$EF' 2>/dev/null; printf '%s' \"\${FF_API_KEY:-}\"")
+    if [ "$RC" -eq 0 ] && grep -q '^key: STORED' "$G/$n.out" && [ "$GOT" = "$KEY" ] \
+       && [ "$(mode "$EF")" = "600" ]; then
+      pass "$U: key stored from the clipboard device (600)"
+    else
+      fail "$U: exit $RC, store failed"
+    fi
+    grep -q "$KEY" "$G/$n.out" && fail "$U: KEY LEAKED into script output" || pass "$U: key absent from output"
+    [ "$(grep -c . "$G/$n.out")" -eq 2 ] && pass "$U: only the status line and note printed" \
+      || fail "$U: unexpected output lines"
+    { [ -f "$G/clip.log" ] && [ -f "$G/clip.in" ] && [ ! -s "$G/clip.in" ]; } \
+      && pass "$U: clipboard cleared with empty input" || fail "$U: clipboard not cleared"
+  done
+
+  H="$WORK/Ginv"; mkdir -p "$H"; rm -f "$G/clip.log"
+  printf '%s\n' "$SECRET" > "$DEV"
+  rung "$H" MINGW64_NT-10.0-26100 "$G/inv.out" && fail "device mode accepted non-key content" \
+    || pass "device mode rejects non-key content"
+  grep -q '^key: INVALID' "$G/inv.out" && ! grep -qF 'hunter2' "$G/inv.out" \
+    && pass "device mode: INVALID printed, content never echoed" || fail "device mode: invalid output wrong or leaked"
+  [ -e "$H/.config/flutterflow/claude-env.sh" ] && fail "device mode wrote a rejected value" \
+    || pass "device mode: nothing written on rejection"
+
+  rm -f "$DEV"; H="$WORK/Gnodev"; mkdir -p "$H"
+  rung "$H" MINGW64_NT-10.0-26100 "$G/nodev.out" && fail "no device but exit 0" \
+    || { grep -q '^clipboard: UNAVAILABLE' "$G/nodev.out" && pass "no clipboard device -> UNAVAILABLE"; } \
+    || fail "no clipboard device: wrong message"
+
+  printf '%s\n' "$KEY" > "$DEV"; H="$WORK/Gssh"; mkdir -p "$H"
+  SSH_CONNECTION="10.0.0.1 1 10.0.0.2 22" HOME="$H" PATH="$G/bin:$PATH" FAKE_UNAME=MINGW64_NT-10.0-26100 \
+    CLIP_IN="$G/clip.in" CLIP_LOG="$G/clip.log" bash "$G/store.sh" >"$G/ssh.out" 2>&1 \
+    && fail "SSH session in Git Bash read the clipboard" \
+    || { grep -q 'remote (SSH) session' "$G/ssh.out" && pass "SSH session in Git Bash still refused"; } \
+    || fail "SSH session in Git Bash: wrong message"
+
+  H="$WORK/Gbsd"; mkdir -p "$H"
+  rung "$H" FreeBSD "$G/bsd.out" && fail "device mode used outside Windows" \
+    || pass "device mode only on Windows runtimes (other OS -> UNAVAILABLE)"
+fi
 
 echo
 if [ "$fails" -eq 0 ]; then echo "All clipboard-script tests passed."; else echo "$fails assertion(s) failed."; fi

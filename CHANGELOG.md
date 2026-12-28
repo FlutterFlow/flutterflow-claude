@@ -13,6 +13,15 @@ commit a version number refers to.
 
 ## [Unreleased]
 
+### Fixed
+- **Storing the API key from the clipboard failed on Windows in Git Bash.** The
+  script only knew the Windows clipboard under WSL, so in Git Bash it said
+  *"clipboard: UNAVAILABLE — no local clipboard tool found"*. It now also works in
+  Git Bash, MSYS2 and Cygwin: it reads the key through the shell's own
+  `/dev/clipboard` (no other program, nothing in a command line), then clears the
+  clipboard with `clip.exe`. Every other platform works as before, and SSH
+  sessions are still refused. New tests cover it with a fake clipboard.
+
 ## [0.1.7] — 2026-09-25
 
 Catches the plugin up with `flutterflow_cli` / FlutterFlow AI SDK 0.0.41.

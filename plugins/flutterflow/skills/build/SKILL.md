@@ -61,7 +61,8 @@ yet, point them to **https://app.flutterflow.io/account** to create one.
   this chat."* If a key-shaped string ever appears in chat anyway, treat it as
   compromised: do not use or store it, tell the user to rotate it immediately at
   https://app.flutterflow.io/account.
-- **Never run `pbpaste`, `wl-paste`, `xclip`, `xsel`, or `Get-Clipboard` bare or in
+- **Never run `pbpaste`, `wl-paste`, `xclip`, `xsel`, `Get-Clipboard`, or
+  `cat /dev/clipboard` bare or in
   any pipeline you compose** — their stdout enters the model context. The ONLY
   sanctioned clipboard access is the bundled script below.
 - **Never `cat`/Read/grep-with-output** `~/.config/flutterflow/claude-env.sh`,
@@ -86,7 +87,9 @@ Set the key via one of these paths, then re-run the preflight:
    - On `key: INVALID`, reply exactly: *"That didn't look like an API key — something
      may have overwritten your clipboard. Copy the key again (make it the last thing
      you copy) and say copied."*
-   - On `clipboard: UNAVAILABLE` (SSH, headless, containers), fall back to path 2.
+   - It works on macOS, Linux (Wayland/X11), WSL, and Windows in Git Bash, MSYS2
+     or Cygwin. On `clipboard: UNAVAILABLE` (SSH, headless, containers), fall back
+     to path 2.
 2. **SSH / headless / no clipboard — their own terminal:** the user runs this in
    THEIR terminal and types the key at the hidden prompt (never into this chat;
    `read -rs` also keeps it out of shell history):
