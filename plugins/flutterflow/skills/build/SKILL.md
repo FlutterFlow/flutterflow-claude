@@ -84,6 +84,9 @@ Set the key via one of these paths, then re-run the preflight:
    relative to this skill's base directory: `../../scripts/store-key-from-clipboard.sh`.)
    The script validates the clipboard, writes the env file (0600), clears the
    clipboard, and prints only a status line — the key never reaches this chat.
+   - On `key: STORED (clipboard NOT cleared, copy something else now)`, reply
+     exactly: *"Your key is saved, but I couldn't clear your clipboard. Copy
+     something else now so the key isn't pasted anywhere by accident."*
    - On `key: INVALID`, reply exactly: *"That didn't look like an API key — something
      may have overwritten your clipboard. Copy the key again (make it the last thing
      you copy) and say copied."*

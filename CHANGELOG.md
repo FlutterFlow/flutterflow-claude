@@ -21,6 +21,10 @@ commit a version number refers to.
   `/dev/clipboard` (no other program, nothing in a command line), then clears the
   clipboard with `clip.exe`. Every other platform works as before, and SSH
   sessions are still refused. New tests cover it with a fake clipboard.
+- **In Git Bash, MSYS2 and Cygwin, a clipboard that couldn't be cleared was
+  reported as cleared.** The key is still stored, and the script now says
+  *"key: STORED (clipboard NOT cleared, copy something else now)"*, so Claude asks
+  you to copy something else.
 
 ## [0.1.7] — 2026-09-25
 
