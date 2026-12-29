@@ -13,6 +13,8 @@ commit a version number refers to.
 
 ## [Unreleased]
 
+## [0.1.8] — 2026-12-29
+
 ### Fixed
 - **Storing the API key from the clipboard failed on Windows in Git Bash.** The
   script only knew the Windows clipboard under WSL, so in Git Bash it said
@@ -191,7 +193,9 @@ First tagged release.
   configured API token to `FF_API_KEY` for the CLI, and the `build` skill — a
   guided orient → validate → apply workflow over `flutterflow ai`.
 
-[Unreleased]: https://github.com/FlutterFlow/flutterflow-claude/compare/v0.1.6...HEAD
+[Unreleased]: https://github.com/FlutterFlow/flutterflow-claude/compare/v0.1.8...HEAD
+[0.1.8]: https://github.com/FlutterFlow/flutterflow-claude/releases/tag/v0.1.8
+[0.1.7]: https://github.com/FlutterFlow/flutterflow-claude/releases/tag/v0.1.7
 [0.1.6]: https://github.com/FlutterFlow/flutterflow-claude/releases/tag/v0.1.6
 [0.1.5]: https://github.com/FlutterFlow/flutterflow-claude/releases/tag/v0.1.5
 [0.1.4]: https://github.com/FlutterFlow/flutterflow-claude/releases/tag/v0.1.4
